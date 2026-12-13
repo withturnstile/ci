@@ -1,0 +1,29 @@
+name: Turnstile gate
+description: Asks Turnstile Select which jobs of this pull request run can be skipped, and on which runner the others run.
+branding:
+  icon: filter
+  color: green
+
+inputs:
+  url:
+    description: Turnstile Select's address. TURNSTILE_SELECT_URL in the job's environment is used when this is left at its default.
+    required: false
+    default: https://select.withturnstile.com
+
+outputs:
+  skip:
+    description: JSON array of job ids to skip, for example ["test"]. [] when Turnstile Select can't answer.
+    value: ${{ steps.gate.outputs.skip }}
+  runner:
+    description: JSON object of job id to runner label. {} until a Turnstile runner exists.
+    value: ${{ steps.gate.outputs.runner }}
+
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/gate.sh"
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}

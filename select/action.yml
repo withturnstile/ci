@@ -1,0 +1,57 @@
+name: Turnstile Select
+description: Installs the Turnstile Select test plugin version that Turnstile Select picks for this repository.
+branding:
+  icon: filter
+  color: green
+
+inputs:
+  client:
+    description: "Which plugin to install: js (Jest, Vitest, Go via tu-select-js) or py (pytest)."
+    required: false
+    default: js
+  version:
+    description: Pin a plugin version. Leave empty to get the version Turnstile Select picks for this repository.
+    required: false
+    default: ""
+  api:
+    description: Turnstile Select's address.
+    required: false
+    default: https://select.withturnstile.com
+  python:
+    description: The Python that runs pytest (client py only).
+    required: false
+    default: python3
+
+outputs:
+  version:
+    description: The plugin version that was installed.
+    value: ${{ steps.resolve.outputs.version }}
+  channel:
+    description: The release channel Turnstile Select used for this repository (empty if it was not asked).
+    value: ${{ steps.resolve.outputs.channel }}
+
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/resolve.sh"
+      env:
+        INPUT_CLIENT: ${{ inputs.client }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_API: ${{ inputs.api }}
+        BUILTIN_JS: "0.1.8"
+        BUILTIN_PY: "0.1.6"
+    - if: inputs.client == 'js'
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/turnstile-select
+        key: turnstile-select-js-${{ steps.resolve.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+      env:
+        INPUT_CLIENT: ${{ inputs.client }}
+        INPUT_API: ${{ inputs.api }}
+        INPUT_PYTHON: ${{ inputs.python }}
+        VERSION: ${{ steps.resolve.outputs.version }}
+        INSTALL_DIR: ${{ runner.temp }}/turnstile-select
