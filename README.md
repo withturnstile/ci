@@ -41,6 +41,10 @@ jobs:
 - Input `url` (default `https://select.withturnstile.com`); `TURNSTILE_SELECT_URL` in the job's environment is
   used when `url` is left at its default.
 
+Use `sandbox setup <workflow> --keep-results <job-id>` when downstream PR checks need the Actions job's status.
+The original job returns success after a verified Sandbox pass. Actions runs its steps otherwise. Jobs whose
+consumers need outputs or uploaded files should stay in Actions.
+
 ## Plugin installer: `withturnstile/ci/select`
 
 Installs the Turnstile Select test plugin for this run. The version comes from Turnstile Select, so a new
