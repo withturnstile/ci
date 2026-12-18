@@ -14,7 +14,8 @@ out="${GITHUB_OUTPUT:-/dev/null}"
 say() { echo "turnstile gate: $*" >&2; }
 
 finish() {
-  printf 'skip=%s\nrunner=%s\n' "$1" "$2" >> "$out"
+  local passed="${3:-[]}"
+  printf 'skip=%s\nrunner=%s\nsandbox_passed=%s\n' "$1" "$2" "$passed" >> "$out"
   exit 0
 }
 
@@ -23,6 +24,7 @@ finish() {
 clean='def name: type == "string" and test("^[A-Za-z_][A-Za-z0-9_-]*$");
   select(type == "object" and (.skip | type == "array"))
   | { skip: [.skip[] | select(name)] | unique,
+      sandbox_passed: (if (.sandbox_passed | type) == "array" then [.sandbox_passed[] | select(name)] | unique else [] end),
       runner: (if (.runner | type) == "object" then .runner | with_entries(select((.key | name) and (.value | type == "string") and .value != "")) else {} end),
       final: (.final != false),
       reason: (if (.reason | type) == "string" then .reason else "" end) }'
@@ -46,4 +48,4 @@ done
 
 say "$(jq -r '.reason' <<<"$answer")"
 say "skipping: $(jq -r 'if .skip == [] then "nothing" else .skip | join(", ") end' <<<"$answer")"
-finish "$(jq -c .skip <<<"$answer")" "$(jq -c .runner <<<"$answer")"
+finish "$(jq -c .skip <<<"$answer")" "$(jq -c .runner <<<"$answer")" "$(jq -c .sandbox_passed <<<"$answer")"
