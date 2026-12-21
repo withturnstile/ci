@@ -35,7 +35,11 @@ jobs:
 
 - `skip` is a JSON array of job ids to skip, such as `["test"]`. A job only skips when its id is listed.
 - `runner` is a JSON object from job id to runner label. It is `{}` until a Turnstile runner exists.
-- The gate waits up to 90 seconds for a final answer, asking every 3 seconds, and keeps the latest good one.
+- The action defaults to a 90-second wait, polls every 3 seconds and keeps the latest good answer.
+  On the first response Select can extend the default up to 155 seconds for a specific workflow.
+  An explicit `TURNSTILE_GATE_DEADLINE_S` takes precedence. Later polls never reset the timer.
+  The sandbox setup command sets `TURNSTILE_GATE_DEADLINE_S` to 240 seconds for ordinary gates by default.
+  With `--keep-results`, setup allows at least 1500 seconds for the verdict.
   If Turnstile Select can't be reached, or answers with something it can't read, it writes `skip=[]` and
   `runner={}`, so every job runs. It never fails the build.
 - Input `url` (default `https://select.withturnstile.com`); `TURNSTILE_SELECT_URL` in the job's environment is
