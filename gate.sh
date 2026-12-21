@@ -8,7 +8,7 @@ url="${INPUT_URL:-}"
 if [ -z "$url" ] || [ "$url" = "$default_url" ]; then url="${TURNSTILE_SELECT_URL:-$default_url}"; fi
 max_time="${TURNSTILE_GATE_MAX_TIME_S:-5}"
 poll_s="${TURNSTILE_GATE_POLL_S:-3}"
-deadline=$((SECONDS + ${TURNSTILE_GATE_DEADLINE_S:-90}))
+started=$SECONDS
 out="${GITHUB_OUTPUT:-/dev/null}"
 
 say() { echo "turnstile gate: $*" >&2; }
@@ -27,6 +27,7 @@ clean='def name: type == "string" and test("^[A-Za-z_][A-Za-z0-9_-]*$");
       sandbox_passed: (if (.sandbox_passed | type) == "array" then [.sandbox_passed[] | select(name)] | unique else [] end),
       runner: (if (.runner | type) == "object" then .runner | with_entries(select((.key | name) and (.value | type == "string") and .value != "")) else {} end),
       final: (.final != false),
+      deadline_s: (if .deadline_s == 155 then 155 else 90 end),
       reason: (if (.reason | type) == "string" then .reason else "" end) }'
 
 token=$(curl -fsS --max-time "$max_time" -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" "${ACTIONS_ID_TOKEN_REQUEST_URL:-}&audience=turnstile-select" 2>/dev/null | jq -er .value 2>/dev/null) || {
@@ -40,6 +41,9 @@ ask() {
 }
 
 answer=$(ask) || { say "could not get an answer from Turnstile Select, so every job runs"; finish '[]' '{}'; }
+wait_s=${TURNSTILE_GATE_DEADLINE_S:-$(jq -r .deadline_s <<<"$answer")}
+deadline=$((started + wait_s))
+if [ "$(jq -r .final <<<"$answer")" != true ]; then say "waiting up to ${wait_s}s for a final answer"; fi
 while [ "$(jq -r .final <<<"$answer")" != true ]; do
   if [ "$SECONDS" -ge "$deadline" ]; then say "stopped waiting for a final answer; using the latest one"; break; fi
   sleep "$poll_s"
